@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adji Seynabou</title>
+<style>
+body{font-family:Arial,sans-serif;margin:0;padding:12px;background:#faf6ee}
+h1{color:#c9a227;text-align:center;font-size:20px}
+input,select,button{font-size:16px;padding:10px;margin:4px 0;width:100%;box-sizing:border-box;border:1px solid #c9a227;border-radius:8px}
+.row{display:flex;gap:6px}.row input{width:auto;flex:1}
+button{background:#b5627f;color:#fff;border:0}
+button.g{background:#25a244}
+#facture{background:#fff;padding:16px;margin-top:14px;max-width:700px}
+.c{text-align:center}.nom{color:#c9a227;font-size:26px;font-weight:bold}
+.sl{color:#d27fa0}
+table{width:100%;border-collapse:collapse;margin:10px 0}
+th{background:#c9a227;text-align:left;padding:6px}
+td{padding:6px;border-bottom:1px solid #eee}
+.tot{background:#f8e6ec;border:2px solid #c9a227;color:#b5627f;font-weight:bold;padding:8px;display:flex;justify-content:space-between}
+.st{font-weight:bold;font-size:18px}
+@media print{body *{visibility:hidden}#facture,#facture *{visibility:visible}#facture{position:absolute;left:0;top:0}}
+</style></head><body>
+<h1>Nouvelle facture</h1>
+<input id="client" placeholder="Nom du client">
+<input id="tel" placeholder="Téléphone du client (ex: 221770000000)" inputmode="numeric">
+<div id="lignes"></div>
+<button onclick="ajout()">+ Ajouter un article</button>
+<select id="statut"><option value="payee">Payée</option><option value="non">Non payée</option></select>
+<button onclick="generer()">Générer la facture</button>
+
+<div id="facture" style="display:none"></div>
+<div id="actions" style="display:none">
+<button class="g" onclick="envoyerClient()">Envoyer au client (WhatsApp)</button>
+<button class="g" onclick="compteRendu()">Compte rendu pour moi (WhatsApp)</button>
+<button onclick="window.print()">Enregistrer en PDF / Imprimer</button>
+</div>
+
+<script>
+const MON_NUM='221776176369';
+function ajout(){
+ const d=document.createElement('div');d.className='row';
+ d.innerHTML='<input placeholder="Article" class="d" style="flex:3"><input placeholder="Qté" class="q" type="number" value="1"><input placeholder="Prix" class="p" type="number">';
+ document.getElementById('lignes').appendChild(d);
+}
+ajout();
+const F=n=>n.toLocaleString('fr-FR').replace(/\u202f|\u00a0/g,' ')+' F CFA';
+let resume='';
+function numero(){
+ let n=+(localStorage.getItem('n')||0)+1;localStorage.setItem('n',n);
+ const dt=new Date();return 'FAC-'+dt.getFullYear()+'-'+String(n).padStart(4,'0');
+}
+function generer(){
+ const client=document.getElementById('client').value||'Client';
+ const payee=document.getElementById('statut').value==='payee';
+ let total=0,rows='',txt='';
+ document.querySelectorAll('#lignes .row').forEach(r=>{
+  const d=r.querySelector('.d').value,q=+r.querySelector('.q').value,p=+r.querySelector('.p').value;
+  if(!d)return;const m=q*p;total+=m;
+  rows+='<tr><td>'+d+'</td><td>'+q+'</td><td>'+F(p)+'</td><td>'+F(m)+'</td></tr>';
+  txt+='- '+d+' x'+q+' = '+F(m)+'\n';
+ });
+ const num=numero();
+ const date=new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+ const st=payee?'<span style="color:green">PAYÉE</span>':'<span style="color:red">NON PAYÉE</span>';
+ const stTxt=payee?'PAYÉE':'NON PAYÉE';
+ document.getElementById('facture').innerHTML=
+ '<div class="c"><img src="logo.png" height="110" onerror="this.style.display=\'none\'"><div class="nom">Adji Seynabou</div><b style="color:#c9a227">COUTURIÈRE</b><div class="sl">Passion • Élégance • Création</div><b>Tél : 77 617 63 69</b><br><b>Adresse :</b> Pikine Tally Boumack, Villa 617 Gazelle<br><i>Le fil de vos idées, cousu avec amour</i></div><hr style="border:1px solid #c9a227">'+
+ '<h2 class="c" style="color:#b5627f">FACTURE</h2>'+
+ '<div style="display:flex;justify-content:space-between"><span><b>N° Facture :</b> '+num+'</span><span><b>Date :</b> '+date+'</span></div>'+
+ '<p><b>Client :</b> '+client+'</p>'+
+ '<table><tr><th>Description</th><th>Qté</th><th>Prix unitaire</th><th>Montant</th></tr>'+rows+'</table>'+
+ '<div style="display:flex;justify-content:space-between"><b>Sous-total</b><b>'+F(total)+'</b></div><br>'+
+ '<div class="tot"><span>TOTAL À PAYER</span><span>'+F(total)+'</span></div>'+
+ '<p><b>Mode de paiement :</b> Espèces / Mobile Money &nbsp; <span class="st">'+st+'</span><br>Merci pour votre confiance !</p><hr style="border:1px solid #c9a227">'+
+ '<div class="c" style="font-size:12px;color:#888">Adji Seynabou Couturière — Pikine Tally Boumack, Villa 617 Gazelle<br>Tél : 77 617 63 69</div>';
+ document.getElementById('facture').style.display='block';
+ document.getElementById('actions').style.display='block';
+ resume='Facture '+num+' ('+stTxt+')\nClient : '+client+'\n'+txt+'TOTAL : '+F(total);
+}
+function envoyerClient(){
+ let t=document.getElementById('tel').value.replace(/\D/g,'');
+ const msg='Bonjour, voici votre facture Adji Seynabou Couturière.\n'+resume+'\nMerci pour votre confiance !';
+ window.open('https://wa.me/'+t+'?text='+encodeURIComponent(msg));
+}
+function compteRendu(){
+ window.open('https://wa.me/'+MON_NUM+'?text='+encodeURIComponent('Compte rendu\n'+resume));
+}
+</script></body></html>
